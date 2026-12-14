@@ -1,0 +1,5 @@
+Kernel,Nu,Precision,Recall,F1-score,Balanced Accuracy
+Linear,0.05,0.3382,0.0701,0.1161,0.5087
+RBF,0.21,0.5112,0.5762,0.5418,0.6821
+Polynomial,0.3,0.191,0.1856,0.1882,0.4415
+Sigmoid,0.3,0.3822,0.479,0.4252,0.5906

@@ -2,13 +2,15 @@
 import pandas as pd
 import numpy as np
 import os
+
 from sklearn.model_selection import train_test_split
+
 
 # ==================================================
 # 1. CONFIGURATION DES CHEMINS
 # ==================================================
 
-BASE_DIR = "C:/Users/Toma/Desktop/tekupIng4/ML/projet_ML_OneClass"
+BASE_DIR = r"C:\Users\Toma\Desktop\tekupIng4\ML\projet_ML_OneClass"
 
 DATA_PATH = os.path.join(
     BASE_DIR, "data", "bank_marketing_clean.csv"
@@ -18,11 +20,15 @@ PROCESSED_DIR = os.path.join(
     BASE_DIR, "data", "processed"
 )
 
-os.makedirs(PROCESSED_DIR, exist_ok=True)
+NO_EXPERIMENT_DIR = os.path.join(
+    PROCESSED_DIR, "train_on_no"
+)
+
+os.makedirs(NO_EXPERIMENT_DIR, exist_ok=True)
 
 
 # ==================================================
-# 2. CHARGEMENT ET NETTOYAGE
+# 2. CHARGEMENT ET NETTOYAGE DES DONNEES
 # ==================================================
 
 data = pd.read_csv(DATA_PATH, sep=";")
@@ -35,12 +41,13 @@ data = data.drop_duplicates()
 # Suppression des variables non retenues
 data = data.drop(columns=["duration", "campaign"])
 
-# Création de la variable previously_contacted
+# Création d'une variable indiquant si le client
+# a déjà été contacté auparavant
 data["previously_contacted"] = (
     data["pdays"] != 999
 ).astype(int)
 
-# Remplacement de 999 par NaN
+# Remplacement de 999 par NaN dans pdays
 data["pdays"] = data["pdays"].replace(999, np.nan)
 
 print("Dataset après nettoyage :", data.shape)
@@ -52,13 +59,16 @@ print("Dataset après nettoyage :", data.shape)
 
 X = data.drop(columns=["y"])
 
-# Encodage de la cible
+# Encodage de la variable cible
 y = data["y"].map({
     "no": 0,
     "yes": 1
 })
 
-# Extraction des clients NO et YES
+if y.isna().any():
+    raise ValueError("Certaines valeurs de la cible n'ont pas été encodées.")
+
+# Séparation des clients NO et YES
 X_no = X[y == 0].copy()
 X_yes = X[y == 1].copy()
 
@@ -71,6 +81,7 @@ print("YES :", len(X_yes))
 # 4. DIVISION DES CLIENTS NO
 # ==================================================
 
+# 67 % pour l'entraînement et 33 % pour le test
 X_train_no, X_test_no = train_test_split(
     X_no,
     test_size=0.33,
@@ -79,10 +90,10 @@ X_train_no, X_test_no = train_test_split(
 
 
 # ==================================================
-# 5. CONSTRUCTION DU JEU DE TEST
+# 5. CONSTRUCTION DU JEU DE TEST MIXTE
 # ==================================================
 
-# Le test contient :
+# Le jeu de test contient :
 # - Les clients NO non utilisés pour l'entraînement
 # - Tous les clients YES
 
@@ -96,7 +107,8 @@ y_test = pd.Series(
     name="target"
 )
 
-# Mélange des observations du jeu de test
+# Mélange des observations en conservant
+# la correspondance entre X_test et y_test
 random_indices = X_test.sample(
     frac=1,
     random_state=0
@@ -107,15 +119,8 @@ y_test = y_test.loc[random_indices].reset_index(drop=True)
 
 
 # ==================================================
-# 6. SAUVEGARDE DES FICHIERS
+# 6. SAUVEGARDE DES DONNEES
 # ==================================================
-
-# Dossier dédié à l'expérience : entraînement sur NO
-NO_EXPERIMENT_DIR = os.path.join(
-    PROCESSED_DIR, "train_on_no"
-)
-
-os.makedirs(NO_EXPERIMENT_DIR, exist_ok=True)
 
 X_train_no.to_csv(
     os.path.join(NO_EXPERIMENT_DIR, "X_train_no.csv"),
@@ -136,7 +141,7 @@ print("\nFichiers sauvegardés dans :", NO_EXPERIMENT_DIR)
 
 
 # ==================================================
-# 7. VERIFICATION
+# 7. VERIFICATION DES RESULTATS
 # ==================================================
 
 print("\n========== RESULTATS ==========")
@@ -146,9 +151,12 @@ print("X_test     :", X_test.shape)
 print("y_test     :", y_test.shape)
 
 print("\nDistribution du jeu de test :")
-print(y_test.value_counts().rename(index={
-    0: "NO",
-    1: "YES"
-}))
 
-print("\nPréparation terminée avec succès !")
+print(
+    y_test.value_counts().rename(index={
+        0: "NO",
+        1: "YES"
+    })
+)
+
+print("\nPréparation des données terminée avec succès !")

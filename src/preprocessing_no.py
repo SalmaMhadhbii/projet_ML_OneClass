@@ -1,7 +1,10 @@
 
 import os
 import joblib
+import numpy as np
 import pandas as pd
+
+from scipy import sparse
 
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
@@ -19,7 +22,9 @@ DATA_DIR = os.path.join(
     BASE_DIR, "data", "processed", "train_on_no"
 )
 
-OUTPUT_DIR = os.path.join(DATA_DIR, "preprocessed")
+OUTPUT_DIR = os.path.join(
+    DATA_DIR, "preprocessed"
+)
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -38,7 +43,7 @@ X_test_mixed = pd.read_csv(
 
 print("Dimensions initiales :")
 print("Train NO :", X_train_normal.shape)
-print("Test     :", X_test_mixed.shape)
+print("Test mixte :", X_test_mixed.shape)
 
 
 # ==================================================
@@ -78,7 +83,7 @@ categorical_pipeline = Pipeline(steps=[
 
 
 # ==================================================
-# 6. TRANSFORMATION COMPLETE
+# 6. TRANSFORMATION DES DONNEES
 # ==================================================
 
 preprocessor = ColumnTransformer(transformers=[
@@ -86,51 +91,39 @@ preprocessor = ColumnTransformer(transformers=[
     ("categorical", categorical_pipeline, categorical_columns)
 ])
 
-# Apprentissage uniquement sur les clients NO
+# Apprentissage sur les clients NO uniquement
 X_train_transformed = preprocessor.fit_transform(
     X_train_normal
 )
 
-# Application des mêmes transformations sur le test
+# Application des mêmes transformations au test
 X_test_transformed = preprocessor.transform(
     X_test_mixed
 )
-
 
 
 # ==================================================
 # 7. VERIFICATION
 # ==================================================
 
-import numpy as np
-from scipy import sparse
-
 print("\nDimensions après preprocessing :")
 print("Train :", X_train_transformed.shape)
-print("Test  :", X_test_transformed.shape)
+print("Test :", X_test_transformed.shape)
 
 # Vérification des valeurs numériques
 if sparse.issparse(X_train_transformed):
-    train_values_valid = np.isfinite(
-        X_train_transformed.data
-    ).all()
+    train_valid = np.isfinite(X_train_transformed.data).all()
 else:
-    train_values_valid = np.isfinite(
-        X_train_transformed
-    ).all()
+    train_valid = np.isfinite(X_train_transformed).all()
 
 if sparse.issparse(X_test_transformed):
-    test_values_valid = np.isfinite(
-        X_test_transformed.data
-    ).all()
+    test_valid = np.isfinite(X_test_transformed.data).all()
 else:
-    test_values_valid = np.isfinite(
-        X_test_transformed
-    ).all()
+    test_valid = np.isfinite(X_test_transformed).all()
 
 print("\nVérification des valeurs :")
-print("Train valide :", train_values_valid)
-print("Test valide  :", test_values_valid)
+print("Train valide :", train_valid)
+print("Test valide :", test_valid)
 
 
 # ==================================================
@@ -153,3 +146,4 @@ joblib.dump(
 )
 
 print("\nPreprocessing terminé avec succès !")
+print("Fichiers sauvegardés dans :", OUTPUT_DIR)
